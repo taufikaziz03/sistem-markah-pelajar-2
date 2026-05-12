@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+  <title>Sistem Markah Pelajar</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+    }
+
+    /* Animasi toast */
+    .toast-show {
+      animation: slideDown 0.3s ease;
+    }
+
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+
+<body class="bg-blue-50 min-h-screen flex items-center justify-center p-4">
+
+  <!-- Container utama -->
+  <div class="w-full max-w-lg bg-white rounded-3xl shadow-2xl p-8">
+
+    <!-- Tajuk -->
+    <div class="text-center mb-8">
+      <h1 class="text-4xl font-bold text-blue-800">
+        Sistem Markah Pelajar
+      </h1>
+
+      <p class="text-gray-600 text-lg mt-3">
+        Borang kemasukan markah pelajar
+      </p>
+    </div>
+
+    <!-- Toast Notification -->
+    <div
+      id="toast"
+      class="hidden mb-6 px-4 py-4 rounded-2xl text-white font-bold text-lg toast-show">
+    </div>
+
+    <!-- Borang -->
+    <form id="markahForm" class="space-y-6">
+
+      <!-- Nama Pelajar -->
+      <div>
+        <label class="block text-xl font-semibold text-gray-700 mb-2">
+          Nama Pelajar
+        </label>
+
+        <input
+          type="text"
+          id="nama"
+          required
+          placeholder="Contoh: Ali Bin Abu"
+          class="w-full p-4 text-lg border-2 border-blue-200 rounded-2xl focus:outline-none focus:border-blue-700"
+        />
+      </div>
+
+      <!-- Subjek -->
+      <div>
+        <label class="block text-xl font-semibold text-gray-700 mb-2">
+          Subjek
+        </label>
+
+        <select
+          id="subjek"
+          class="w-full p-4 text-lg border-2 border-blue-200 rounded-2xl focus:outline-none focus:border-blue-700"
+        >
+          <option>Bahasa Melayu</option>
+          <option>Bahasa Inggeris</option>
+          <option>Matematik</option>
+          <option>Sains</option>
+          <option>Sejarah</option>
+        </select>
+      </div>
+
+      <!-- Markah -->
+      <div>
+        <label class="block text-xl font-semibold text-gray-700 mb-2">
+          Markah
+        </label>
+
+        <input
+          type="number"
+          id="markah"
+          min="0"
+          max="100"
+          required
+          placeholder="0 - 100"
+          class="w-full p-4 text-lg border-2 border-blue-200 rounded-2xl focus:outline-none focus:border-blue-700"
+        />
+      </div>
+
+      <!-- Butang Submit -->
+      <button
+        type="submit"
+        id="submitBtn"
+        class="w-full bg-blue-700 hover:bg-blue-800 text-white text-xl font-bold py-4 rounded-2xl transition duration-200 shadow-lg"
+      >
+        Simpan Markah
+      </button>
+
+    </form>
+
+  </div>
+
+  <script>
+
+    // ============================================
+    // URL Google Apps Script Web App
+    // GANTIKAN dengan URL deployment anda
+    // ============================================
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwGoOziIhV7A_B8_mcyuotDjkFF9XCHMFBsdyj0tTorighT8lePbul2I5ziO15deMah/exec';
+
+
+    // Ambil elemen penting
+    const form = document.getElementById('markahForm');
+    const toast = document.getElementById('toast');
+    const submitBtn = document.getElementById('submitBtn');
+
+
+    // Function untuk paparkan toast
+    function showToast(message, type) {
+
+      // Reset class warna
+      toast.classList.remove('hidden', 'bg-green-600', 'bg-red-600');
+
+      // Warna berdasarkan type
+      if (type === 'success') {
+        toast.classList.add('bg-green-600');
+      } else {
+        toast.classList.add('bg-red-600');
+      }
+
+      // Masukkan message
+      toast.textContent = message;
+
+      // Hilangkan toast selepas 4 saat
+      setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 4000);
+    }
+
+
+    // Event submit borang
+    form.addEventListener('submit', function(e) {
+
+      // Elak refresh page
+      e.preventDefault();
+
+      // Ambil nilai input
+      const nama = document.getElementById('nama').value.trim();
+      const subjek = document.getElementById('subjek').value;
+      const markah = document.getElementById('markah').value;
+
+      // Validasi markah
+      if (markah < 0 || markah > 100) {
+        showToast('Markah mesti antara 0 hingga 100.', 'error');
+        return;
+      }
+
+      // Disable button semasa submit
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Menyimpan...';
+
+
+      // ============================================
+      // Hantar data ke Google Apps Script
+      // Menggunakan text/plain untuk elak preflight
+      // ============================================
+      fetch(APPS_SCRIPT_URL, {
+
+        method: 'POST',
+
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8'
+        },
+
+        body: JSON.stringify({
+          nama,
+          subjek,
+          markah
+        })
+
+      })
+
+      .then(res => res.json())
+
+      .then(data => {
+
+        // Enable semula button
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Simpan Markah';
+
+        // Jika berjaya
+        if (data.status === 'ok') {
+
+          // Papar success
+          showToast('Markah berjaya disimpan!', 'success');
+
+          // Reset borang
+          form.reset();
+
+        } else {
+
+          // Papar error dari server
+          showToast(data.message || 'Ralat semasa menyimpan.', 'error');
+        }
+      })
+
+      .catch(err => {
+
+        // Enable semula button
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Simpan Markah';
+
+        // Papar error fetch/network
+        showToast(err.message || 'Ralat sambungan.', 'error');
+      });
+
+    });
+
+  </script>
+
+</body>
+</html>
